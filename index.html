@@ -2073,3 +2073,304 @@ Jungle.createUI = function (actions) {
   });
 })();
 </script>
+<script id="jdf-final-patch">
+(function () {
+  if (document.getElementById('jdf-intro-root')) return;
+
+  const CANDIDATE_LOGOS = ['logo.png', 'logo%20(3).png', 'logo (3).png'];
+
+  function resolveLogo(cb) {
+    let i = 0;
+    const probe = new Image();
+    probe.onload = () => cb(CANDIDATE_LOGOS[i]);
+    probe.onerror = () => {
+      i += 1;
+      if (i < CANDIDATE_LOGOS.length) probe.src = CANDIDATE_LOGOS[i];
+      else cb('logo.png');
+    };
+    probe.src = CANDIDATE_LOGOS[0];
+  }
+
+  resolveLogo((logoSrc) => {
+    const link = document.querySelector('link[rel~="icon"]') || document.createElement('link');
+    link.rel = 'icon';
+    link.type = 'image/png';
+    link.href = logoSrc;
+    if (!link.parentNode) document.head.appendChild(link);
+
+    const style = document.createElement('style');
+    style.textContent = `
+      canvas {
+        filter: contrast(1.14) saturate(1.22) brightness(1.05) !important;
+      }
+
+      /* Gameplay ke waqt upar ka heavy HUD/controls box hide */
+      body.jdf-clean-hud .hud .p:not([data-jdf-keep="1"]) {
+        display: none !important;
+      }
+      body.jdf-started .hud .p:not([data-jdf-keep="1"]) {
+        display: none !important;
+      }
+      body.jdf-show-guide .hud .p {
+        display: block !important;
+      }
+
+      #jdf-corner-logo {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        width: 68px;
+        border-radius: 11px;
+        border: 1px solid rgba(255, 214, 128, 0.5);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72);
+        z-index: 9990;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-6px);
+        transition: opacity 0.5s ease, transform 0.5s ease;
+      }
+      #jdf-corner-logo.jdf-show {
+        opacity: 0.95;
+        transform: translateY(0);
+      }
+
+      /* Game ke andar alag chhota Menu/Info toggle */
+      #jdf-hud-toggle {
+        position: fixed;
+        top: 14px;
+        left: 92px;
+        z-index: 9991;
+        display: none;
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 214, 128, 0.45);
+        background: rgba(8, 16, 11, 0.82);
+        color: #f6e7c1;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+      }
+      #jdf-hud-toggle.jdf-show {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      #jdf-intro-root {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 35%, #1d3a24 0%, #0a140d 58%, #030604 100%);
+        transition: opacity 0.75s ease, transform 0.75s ease;
+      }
+      #jdf-intro-root.jdf-hide {
+        opacity: 0;
+        transform: scale(1.06);
+        pointer-events: none;
+      }
+      #jdf-bg-anim {
+        position: absolute;
+        inset: -12%;
+        background:
+          radial-gradient(ellipse at 18% 22%, rgba(255, 186, 78, 0.25), transparent 46%),
+          radial-gradient(ellipse at 82% 76%, rgba(62, 198, 124, 0.22), transparent 52%),
+          conic-gradient(from 210deg at 50% 20%, rgba(255, 215, 130, 0.08), transparent 35%, rgba(92, 200, 140, 0.09), transparent 75%),
+          linear-gradient(160deg, #06100a 0%, #13291a 52%, #050906 100%);
+        animation: jdfBgMove 11s ease-in-out infinite alternate;
+      }
+      @keyframes jdfBgMove {
+        0% { transform: scale(1) rotate(0deg) translate(0, 0); }
+        100% { transform: scale(1.1) rotate(1.5deg) translate(-18px, -10px); }
+      }
+      .jdf-spark {
+        position: absolute;
+        bottom: -16px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #ffd67a;
+        box-shadow: 0 0 12px #ffae38, 0 0 24px rgba(255, 145, 0, 0.7);
+        animation: jdfSparkUp linear infinite;
+      }
+      @keyframes jdfSparkUp {
+        0% { transform: translateY(0) translateX(0) scale(0.6); opacity: 0; }
+        18% { opacity: 0.95; }
+        82% { opacity: 0.7; }
+        100% { transform: translateY(-112vh) translateX(36px) scale(1.2); opacity: 0; }
+      }
+      #jdf-card {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 28px 24px;
+        max-width: 92vw;
+      }
+      #jdf-logo {
+        width: min(240px, 62vw);
+        border-radius: 18px;
+        border: 2px solid rgba(255, 214, 128, 0.55);
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), 0 0 36px rgba(255, 178, 64, 0.3);
+        animation: jdfLogoIn 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes jdfLogoIn {
+        0% { opacity: 0; transform: scale(0.62) translateY(28px); filter: blur(10px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+      }
+      #jdf-title {
+        margin: 18px 0 6px;
+        font-size: clamp(26px, 4.6vw, 44px);
+        font-weight: 800;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: #f7e9c6;
+        text-shadow: 0 4px 22px rgba(0, 0, 0, 0.95), 0 0 20px rgba(255, 185, 70, 0.35);
+        opacity: 0;
+        animation: jdfRise 0.8s ease forwards 0.65s;
+      }
+      #jdf-sub {
+        margin: 0 0 24px;
+        font-size: 13px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: #a4dfb8;
+        opacity: 0;
+        animation: jdfRise 0.8s ease forwards 0.95s;
+      }
+      .jdf-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: center;
+        opacity: 0;
+        animation: jdfRise 0.8s ease forwards 1.2s;
+      }
+      #jdf-start {
+        padding: 14px 42px;
+        border: 0;
+        border-radius: 999px;
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 2.2px;
+        text-transform: uppercase;
+        color: #0b140c;
+        background: linear-gradient(135deg, #ffe08a 0%, #f39c4b 100%);
+        box-shadow: 0 10px 30px rgba(243, 156, 75, 0.48);
+        cursor: pointer;
+        animation: jdfPulse 2.2s ease-in-out infinite 2s;
+        transition: transform 0.18s ease;
+      }
+      #jdf-start:hover { transform: scale(1.06); }
+      #jdf-guide-btn {
+        padding: 14px 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 224, 138, 0.55);
+        background: rgba(12, 24, 16, 0.72);
+        color: #f7e9c6;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      #jdf-guide-panel {
+        display: none;
+        margin-top: 18px;
+        max-width: 560px;
+        padding: 16px 20px;
+        border-radius: 14px;
+        background: rgba(6, 13, 9, 0.9);
+        border: 1px solid rgba(255, 214, 128, 0.35);
+        color: #efe5cf;
+        font-size: 13px;
+        line-height: 1.6;
+        text-align: left;
+      }
+      #jdf-guide-panel.open { display: block; }
+      @keyframes jdfRise {
+        from { opacity: 0; transform: translateY(18px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes jdfPulse {
+        0%, 100% { box-shadow: 0 10px 30px rgba(243, 156, 75, 0.48); }
+        50% { box-shadow: 0 12px 44px rgba(255, 224, 138, 0.88); }
+      }
+    `;
+    document.head.appendChild(style);
+    document.body.classList.add('jdf-clean-hud');
+
+    const corner = document.createElement('img');
+    corner.id = 'jdf-corner-logo';
+    corner.src = logoSrc;
+    corner.alt = 'Jungle: Deadly Frontier';
+    document.body.appendChild(corner);
+
+    const hudToggle = document.createElement('button');
+    hudToggle.id = 'jdf-hud-toggle';
+    hudToggle.type = 'button';
+    hudToggle.textContent = 'Controls & HUD';
+    document.body.appendChild(hudToggle);
+
+    const root = document.createElement('div');
+    root.id = 'jdf-intro-root';
+    const sparks = [10, 24, 38, 53, 68, 81, 92]
+      .map((left, idx) => `<span class="jdf-spark" style="left:${left}%;animation-duration:${8 + (idx % 4) * 1.6}s;animation-delay:${idx * 0.65}s;"></span>`)
+      .join('');
+
+    root.innerHTML = `
+      <div id="jdf-bg-anim"></div>
+      ${sparks}
+      <div id="jdf-card">
+        <img id="jdf-logo" src="${logoSrc}" alt="Jungle: Deadly Frontier Logo">
+        <div id="jdf-title">Jungle: Deadly Frontier</div>
+        <div id="jdf-sub">1932 • Lost Expedition</div>
+        <div class="jdf-actions">
+          <button id="jdf-start" type="button">Start Game</button>
+          <button id="jdf-guide-btn" type="button">Controls &amp; Info</button>
+        </div>
+        <div id="jdf-guide-panel">
+          <strong>Mission:</strong> Find the three traces of the lost expedition.<br>
+          <strong>Move:</strong> WASD · <strong>Sprint:</strong> Shift · <strong>Walk:</strong> X · <strong>Crouch:</strong> C · <strong>Jump:</strong> Space<br>
+          <strong>Actions:</strong> E examine · V camera · H car/bike · J journal · T +2h time<br>
+          <strong>Graphics Keys:</strong> R reflections · B bloom · F fog · G colour look · P depth blur · K quality
+        </div>
+      </div>
+    `;
+    document.body.appendChild(root);
+
+    try {
+      if (window.THREE && window.Jungle && Jungle.renderer) {
+        Jungle.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        Jungle.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        Jungle.renderer.toneMappingExposure = 1.08;
+      }
+    } catch (_) {}
+
+    document.getElementById('jdf-guide-btn').addEventListener('click', () => {
+      document.getElementById('jdf-guide-panel').classList.toggle('open');
+    });
+
+    hudToggle.addEventListener('click', () => {
+      const shown = document.body.classList.toggle('jdf-show-guide');
+      hudToggle.textContent = shown ? 'Hide HUD' : 'Controls & HUD';
+    });
+
+    document.getElementById('jdf-start').addEventListener('click', () => {
+      document.body.classList.add('jdf-started');
+      root.classList.add('jdf-hide');
+      corner.classList.add('jdf-show');
+      hudToggle.classList.add('jdf-show');
+      window.dispatchEvent(new CustomEvent('jungle:start'));
+      setTimeout(() => root.remove(), 800);
+    });
+  });
+})();
+</script>
