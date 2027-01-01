@@ -2738,3 +2738,175 @@ Jungle.createUI = function (actions) {
   });
 })();
 </script>
+<script id="jdf-final-patch">
+(function () {
+  const existing = document.getElementById('jdf-intro-root');
+  if (existing) existing.remove();
+
+  const CANDIDATE_LOGOS = ['logo.png', 'logo%20(3).png', 'logo (3).png'];
+
+  function resolveLogo(cb) {
+    let i = 0;
+    const probe = new Image();
+    probe.onload = () => cb(CANDIDATE_LOGOS[i]);
+    probe.onerror = () => {
+      i += 1;
+      if (i < CANDIDATE_LOGOS.length) probe.src = CANDIDATE_LOGOS[i];
+      else cb('logo.png');
+    };
+    probe.src = CANDIDATE_LOGOS[0];
+  }
+
+  let audioCtx = null;
+  function getAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function playStartClickSound() {
+    try {
+      const ctx = getAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [392, 523.25, 659.25].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.08 + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.85);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.9);
+      });
+    } catch (_) {}
+  }
+
+  resolveLogo((logoSrc) => {
+    const link = document.querySelector('link[rel~="icon"]') || document.createElement('link');
+    link.rel = 'icon';
+    link.type = 'image/png';
+    link.href = logoSrc;
+    if (!link.parentNode) document.head.appendChild(link);
+
+    let style = document.getElementById('jdf-patch-style');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'jdf-patch-style';
+      document.head.appendChild(style);
+    }
+    style.textContent = `
+      canvas { filter: contrast(1.14) saturate(1.22) brightness(1.05) !important; }
+      body.jdf-clean-hud .hud .p:not([data-jdf-keep="1"]),
+      body.jdf-started .hud .p:not([data-jdf-keep="1"]) { display: none !important; }
+      body.jdf-show-guide .hud .p { display: block !important; }
+      #jdf-corner-logo {
+        position: fixed; top: 12px; left: 12px; width: 68px; border-radius: 11px;
+        border: 1px solid rgba(255, 214, 128, 0.5); box-shadow: 0 6px 20px rgba(0,0,0,0.72);
+        z-index: 9990; opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+      }
+      #jdf-corner-logo.jdf-show { opacity: 0.95; }
+      #jdf-hud-toggle {
+        position: fixed; top: 14px; left: 92px; z-index: 9991; display: none;
+        padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,214,128,0.45);
+        background: rgba(8,16,11,0.85); color: #f6e7c1; font-size: 12px; font-weight: 700; cursor: pointer;
+      }
+      #jdf-hud-toggle.jdf-show { display: inline-flex; align-items: center; }
+      #jdf-intro-root {
+        position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center;
+        overflow: hidden; background: radial-gradient(circle at 50% 35%, #1d3a24 0%, #0a140d 58%, #030604 100%);
+      }
+      #jdf-bg-anim {
+        position: absolute; inset: -12%;
+        background:
+          radial-gradient(ellipse at 18% 22%, rgba(255,186,78,0.25), transparent 46%),
+          radial-gradient(ellipse at 82% 76%, rgba(62,198,124,0.22), transparent 52%),
+          linear-gradient(160deg, #06100a 0%, #13291a 52%, #050906 100%);
+        animation: jdfBgMove 11s ease-in-out infinite alternate;
+      }
+      @keyframes jdfBgMove {
+        0% { transform: scale(1) translate(0, 0); }
+        100% { transform: scale(1.1) translate(-18px, -10px); }
+      }
+      #jdf-card { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px; }
+      #jdf-logo { width: min(230px, 60vw); border-radius: 18px; border: 2px solid rgba(255,214,128,0.55); }
+      #jdf-title { margin: 16px 0 6px; font-size: clamp(26px, 4.5vw, 42px); font-weight: 800; letter-spacing: 3px; color: #f7e9c6; }
+      #jdf-sub { margin: 0 0 22px; font-size: 13px; letter-spacing: 4px; color: #a4dfb8; }
+      .jdf-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+      #jdf-start {
+        padding: 14px 40px; border: 0; border-radius: 999px; font-size: 16px; font-weight: 800;
+        letter-spacing: 2px; color: #0b140c; background: linear-gradient(135deg, #ffe08a 0%, #f39c4b 100%); cursor: pointer;
+      }
+      #jdf-guide-btn {
+        padding: 14px 24px; border-radius: 999px; border: 1px solid rgba(255,224,138,0.55);
+        background: rgba(12,24,16,0.8); color: #f7e9c6; font-size: 13px; font-weight: 700; cursor: pointer;
+      }
+      #jdf-guide-panel {
+        display: none; margin-top: 16px; max-width: 540px; padding: 14px 18px; border-radius: 12px;
+        background: rgba(6,13,9,0.92); border: 1px solid rgba(255,214,128,0.35); color: #efe5cf; font-size: 13px; text-align: left;
+      }
+      #jdf-guide-panel.open { display: block; }
+    `;
+    document.body.classList.add('jdf-clean-hud');
+
+    const corner = document.getElementById('jdf-corner-logo') || Object.assign(document.createElement('img'), { id: 'jdf-corner-logo', alt: 'Jungle: Deadly Frontier' });
+    corner.src = logoSrc;
+    if (!corner.parentNode) document.body.appendChild(corner);
+
+    const hudToggle = document.getElementById('jdf-hud-toggle') || Object.assign(document.createElement('button'), { id: 'jdf-hud-toggle', type: 'button', textContent: 'Controls & HUD' });
+    if (!hudToggle.parentNode) document.body.appendChild(hudToggle);
+
+    const root = document.createElement('div');
+    root.id = 'jdf-intro-root';
+    root.innerHTML = `
+      <div id="jdf-bg-anim"></div>
+      <div id="jdf-card">
+        <img id="jdf-logo" src="${logoSrc}" alt="Jungle: Deadly Frontier Logo">
+        <div id="jdf-title">Jungle: Deadly Frontier</div>
+        <div id="jdf-sub">1932 • Lost Expedition</div>
+        <div class="jdf-actions">
+          <button id="jdf-start" type="button">Start Game</button>
+          <button id="jdf-guide-btn" type="button">Controls &amp; Info</button>
+        </div>
+        <div id="jdf-guide-panel">
+          <strong>Move:</strong> WASD · <strong>Sprint:</strong> Shift · <strong>Jump:</strong> Space · <strong>Examine:</strong> E · <strong>Camera:</strong> V · <strong>Vehicle:</strong> H
+        </div>
+      </div>
+    `;
+    document.body.appendChild(root);
+
+    function startGameNow() {
+      playStartClickSound();
+      document.body.classList.add('jdf-started');
+      corner.classList.add('jdf-show');
+      hudToggle.classList.add('jdf-show');
+      window.dispatchEvent(new CustomEvent('jungle:start'));
+      root.style.display = 'none';
+      root.remove();
+    }
+
+    root.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'jdf-guide-btn') {
+        document.getElementById('jdf-guide-panel').classList.toggle('open');
+        return;
+      }
+      if (e.target && e.target.id === 'jdf-start') {
+        e.preventDefault();
+        e.stopPropagation();
+        startGameNow();
+      }
+    });
+
+    hudToggle.onclick = () => {
+      const shown = document.body.classList.toggle('jdf-show-guide');
+      hudToggle.textContent = shown ? 'Hide HUD' : 'Controls & HUD';
+    };
+  });
+})();
+</script>
